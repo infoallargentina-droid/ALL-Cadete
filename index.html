@@ -1,0 +1,733 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+<meta name="mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"/>
+<meta name="apple-mobile-web-app-title" content="ALL Cadete"/>
+<meta name="theme-color" content="#1A1A1A"/>
+<title>ALL — Cadete v1.0</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"/>
+<script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:#1A1A1A}
+body{font-family:system-ui,-apple-system,sans-serif}
+.vista{display:none;width:100%;height:100%;flex-direction:column;overflow:hidden}
+.vista.activa{display:flex}
+
+/* SPLASH */
+#v-splash{background:#1A1A1A;align-items:center;justify-content:center;gap:16px}
+.splash-logo{font-size:48px;font-weight:800;color:#fff;letter-spacing:-2px}
+.splash-logo span{color:#FF4D00}
+.splash-sub{font-size:13px;color:rgba(255,255,255,0.5)}
+
+/* AUTH */
+#v-auth{background:#1A1A1A;flex-direction:column}
+.auth-hero{padding:calc(44px + env(safe-area-inset-top)) 24px 28px;display:flex;flex-direction:column;align-items:center;gap:10px;flex-shrink:0}
+.auth-logo{font-size:32px;font-weight:800;color:#fff;letter-spacing:-1px}
+.auth-logo span{color:#FF4D00}
+.auth-sub{font-size:12px;color:rgba(255,255,255,0.4);text-align:center}
+.auth-body{flex:1;background:#fff;border-radius:28px 28px 0 0;padding:28px 20px;overflow-y:auto}
+.field-label{font-size:12px;font-weight:600;color:#1A1A1A;margin-bottom:8px}
+.input{width:100%;padding:14px;font-size:15px;border-radius:12px;border:1.5px solid #eee;background:#fafafa;color:#1A1A1A;margin-bottom:14px;outline:none}
+.input:focus{border-color:#FF4D00}
+.btn-main{width:100%;padding:16px;background:#FF4D00;color:#fff;border:none;border-radius:14px;font-size:16px;font-weight:700;cursor:pointer}
+.btn-dark{background:#1A1A1A!important}
+.pass-wrap{position:relative;margin-bottom:14px}
+.pass-wrap .input{margin-bottom:0;padding-right:48px}
+.pass-ojo{position:absolute;right:14px;top:50%;transform:translateY(-50%);cursor:pointer;font-size:18px}
+.msg-err{font-size:12px;padding:10px;background:#FFF0F0;border-radius:8px;color:#E24B4A;margin-bottom:12px;display:none}
+
+/* PANEL */
+#v-panel{background:#f5f5f5}
+.topbar-cadete{background:#1A1A1A;padding:calc(44px + env(safe-area-inset-top)) 16px 12px;display:flex;align-items:center;gap:10px;flex-shrink:0}
+.topbar-cadete-logo{font-size:18px;font-weight:800;color:#fff;letter-spacing:-1px}
+.topbar-cadete-logo span{color:#FF4D00}
+.topbar-cadete-nombre{font-size:12px;color:rgba(255,255,255,0.5);margin-top:2px}
+.status-pill{margin-left:auto;display:flex;align-items:center;gap:6px;background:rgba(255,255,255,0.1);border-radius:20px;padding:6px 12px;cursor:pointer}
+.status-dot{width:8px;height:8px;border-radius:50%}
+.status-label{font-size:12px;font-weight:600;color:#fff}
+
+/* TABS */
+.tabs-cadete{display:flex;background:#1A1A1A;padding:0 12px 12px;gap:6px;flex-shrink:0}
+.tab-cadete{flex:1;padding:10px 6px;border-radius:20px;font-size:12px;font-weight:600;text-align:center;cursor:pointer;color:rgba(255,255,255,0.4);border:none;background:rgba(255,255,255,0.08);position:relative}
+.tab-cadete.active{background:#FF4D00;color:#fff}
+.tab-badge{position:absolute;top:-4px;right:-4px;background:#FFD166;color:#1A1A1A;border-radius:50%;width:18px;height:18px;font-size:10px;font-weight:800;display:flex;align-items:center;justify-content:center}
+
+.scroll{flex:1;overflow-y:auto;padding:14px}
+
+/* CARDS DE PEDIDO EN BOLSA */
+.bolsa-card{background:#fff;border-radius:16px;margin-bottom:12px;overflow:hidden;border:2px solid #eee;transition:.15s}
+.bolsa-card.nuevo{border-color:#FF4D00;animation:pulseBorde 1.5s ease-in-out infinite}
+@keyframes pulseBorde{0%,100%{border-color:#FF4D00}50%{border-color:#FFD166;box-shadow:0 0 0 4px rgba(255,77,0,0.15)}}
+.bolsa-head{padding:14px;display:flex;align-items:flex-start;gap:12px}
+.bolsa-local-icon{width:44px;height:44px;border-radius:12px;background:#FFF4EF;display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.bolsa-info{flex:1}
+.bolsa-local{font-size:15px;font-weight:700;color:#1A1A1A}
+.bolsa-dir{font-size:12px;color:#888;margin-top:3px;line-height:1.4}
+.bolsa-monto{text-align:right;flex-shrink:0}
+.bolsa-monto-val{font-size:20px;font-weight:800;color:#FF4D00}
+.bolsa-monto-label{font-size:10px;color:#888;margin-top:2px}
+.bolsa-detalles{padding:10px 14px;background:#f9f9f9;display:flex;gap:16px;font-size:12px;color:#555;border-top:1px solid #eee;border-bottom:1px solid #eee}
+.bolsa-acciones{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:12px 14px}
+.btn-aceptar{padding:13px;background:#FF4D00;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-rechazar{padding:13px;background:#f5f5f5;color:#888;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer}
+
+/* ENVÍO ACTIVO */
+.envio-activo-card{background:#1A1A1A;border-radius:16px;margin-bottom:12px;overflow:hidden;color:#fff}
+.envio-activo-head{padding:16px;display:flex;align-items:center;gap:12px}
+.envio-estado-badge{background:#FF4D00;border-radius:20px;padding:4px 12px;font-size:11px;font-weight:700}
+.envio-activo-info{flex:1}
+.envio-activo-local{font-size:15px;font-weight:700}
+.envio-activo-dir{font-size:12px;color:rgba(255,255,255,0.6);margin-top:3px}
+
+/* MAPA */
+#mapa-cadete{width:100%;height:260px;border-radius:14px;overflow:hidden;margin-bottom:12px}
+.mapa-placeholder{width:100%;height:260px;border-radius:14px;background:#eee;display:flex;align-items:center;justify-content:center;font-size:13px;color:#888;margin-bottom:12px}
+
+/* ACCIONES ENVÍO */
+.envio-acciones{display:flex;gap:8px;padding:0 0 4px}
+.btn-navegar{flex:1;padding:14px;background:#1565C0;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-entregar{flex:1;padding:14px;background:#2D6A2D;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer}
+.btn-waze{padding:14px 16px;background:#33CCFF;color:#fff;border:none;border-radius:12px;font-size:14px;font-weight:700;cursor:pointer}
+
+/* HISTORIAL */
+.hist-card{background:#fff;border-radius:14px;padding:14px;margin-bottom:10px;border:1px solid #eee}
+.hist-head{display:flex;justify-content:space-between;margin-bottom:6px}
+.hist-local{font-size:14px;font-weight:700;color:#1A1A1A}
+.hist-fecha{font-size:11px;color:#aaa}
+.hist-dir{font-size:12px;color:#888;margin-bottom:8px}
+.hist-footer{display:flex;justify-content:space-between;align-items:center}
+.hist-monto{font-size:16px;font-weight:700;color:#FF4D00}
+
+/* NOTIFICACIÓN NUEVO PEDIDO */
+#notif-nuevo-envio{position:fixed;inset:0;background:rgba(0,0,0,0.7);z-index:999;display:none;align-items:center;justify-content:center;padding:20px}
+#notif-nuevo-envio.show{display:flex}
+.notif-envio-card{background:#fff;border-radius:24px;padding:24px 20px;width:100%;max-width:360px;animation:popIn .4s cubic-bezier(0.34,1.56,0.64,1)}
+.notif-envio-header{display:flex;align-items:center;gap:12px;margin-bottom:16px}
+.notif-envio-icon{font-size:36px;animation:bounce 0.6s ease infinite alternate}
+@keyframes bounce{from{transform:translateY(0)}to{transform:translateY(-8px)}}
+.notif-envio-titulo{font-size:18px;font-weight:800;color:#1A1A1A}
+.notif-envio-sub{font-size:12px;color:#888;margin-top:2px}
+.notif-envio-detalle{background:#f5f5f5;border-radius:14px;padding:14px;margin-bottom:16px}
+.notif-envio-row{display:flex;justify-content:space-between;font-size:13px;padding:4px 0}
+.notif-envio-label{color:#888}
+.notif-envio-val{font-weight:700;color:#1A1A1A;text-align:right;max-width:60%}
+.notif-envio-monto{background:linear-gradient(135deg,#FF4D00,#FF8C00);border-radius:12px;padding:14px;text-align:center;margin-bottom:16px}
+.notif-envio-monto-val{font-size:32px;font-weight:800;color:#fff}
+.notif-envio-monto-label{font-size:12px;color:rgba(255,255,255,0.8);margin-top:2px}
+.notif-envio-btns{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.notif-btn-aceptar{padding:15px;background:#FF4D00;color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer}
+.notif-btn-rechazar{padding:15px;background:#f5f5f5;color:#555;border:none;border-radius:14px;font-size:15px;font-weight:700;cursor:pointer}
+
+/* EMPTY */
+.empty-state{text-align:center;padding:48px 20px;color:#aaa;font-size:14px}
+.empty-icon{font-size:48px;margin-bottom:12px}
+
+.version{font-size:10px;color:#aaa;text-align:center;padding:8px 0}
+@keyframes popIn{from{transform:scale(0.8);opacity:0}to{transform:scale(1);opacity:1}}
+
+/* NAVBAR */
+.navbar-cadete{display:flex;background:#1A1A1A;flex-shrink:0;padding-bottom:max(14px,env(safe-area-inset-bottom))}
+.nav-c{flex:1;display:flex;flex-direction:column;align-items:center;padding:10px 4px 6px;cursor:pointer;border:none;background:none;position:relative}
+.nav-c-icon{font-size:22px;margin-bottom:3px}
+.nav-c-label{font-size:10px;font-weight:600;color:rgba(255,255,255,0.4)}
+.nav-c.active .nav-c-label{color:#FF4D00}
+.nav-c-badge{position:absolute;top:6px;right:calc(50% - 16px);background:#FF4D00;color:#fff;border-radius:50%;width:16px;height:16px;font-size:10px;font-weight:800;display:none;align-items:center;justify-content:center}
+.nav-c-badge.show{display:flex}
+</style>
+</head>
+<body>
+
+<!-- SPLASH -->
+<div id="v-splash" class="vista activa">
+  <div class="splash-logo">ALL <span>Cadete</span></div>
+  <div class="splash-sub">🏍 Panel de entregas</div>
+</div>
+
+<!-- AUTH -->
+<div id="v-auth" class="vista">
+  <div class="auth-hero">
+    <div class="auth-logo">ALL <span>Cadete</span></div>
+    <div class="auth-sub">Ingresá con tu cuenta de cadete</div>
+  </div>
+  <div class="auth-body">
+    <div id="err-login" class="msg-err"></div>
+    <div class="field-label">Email</div>
+    <input type="email" id="l-email" placeholder="tu@email.com" class="input"/>
+    <div class="field-label">Contraseña</div>
+    <div class="pass-wrap">
+      <input type="password" id="l-pass" placeholder="••••••••" class="input"/>
+      <span class="pass-ojo" onclick="togglePass(this)">👁</span>
+    </div>
+    <button class="btn-main" onclick="login()">Ingresar →</button>
+    <div class="version" style="margin-top:16px">ALL Cadete v1.0</div>
+  </div>
+</div>
+
+<!-- PANEL -->
+<div id="v-panel" class="vista">
+  <div class="topbar-cadete">
+    <div>
+      <div class="topbar-cadete-logo">ALL <span>Cadete</span></div>
+      <div class="topbar-cadete-nombre" id="cadete-nombre-display">–</div>
+    </div>
+    <div class="status-pill" onclick="toggleDisponible()">
+      <div class="status-dot" id="status-dot" style="background:#2D6A2D"></div>
+      <span class="status-label" id="status-label">Disponible</span>
+    </div>
+  </div>
+
+  <div class="tabs-cadete">
+    <button class="tab-cadete active" id="tab-btn-bolsa" onclick="switchTab('bolsa',this)">
+      📦 Bolsa
+      <span class="tab-badge" id="bolsa-badge" style="display:none">0</span>
+    </button>
+    <button class="tab-cadete" id="tab-btn-envios" onclick="switchTab('envios',this)">
+      🏍 Mis envíos
+    </button>
+    <button class="tab-cadete" id="tab-btn-historial" onclick="switchTab('historial',this)">
+      📋 Historial
+    </button>
+  </div>
+
+  <!-- TAB BOLSA -->
+  <div id="tab-bolsa" class="scroll">
+    <div id="lista-bolsa"><div class="empty-state"><div class="empty-icon">📦</div>Sin pedidos disponibles</div></div>
+    <div class="version">ALL Cadete v1.0</div>
+  </div>
+
+  <!-- TAB MIS ENVÍOS -->
+  <div id="tab-envios" class="scroll" style="display:none">
+    <div id="envio-activo-wrap"></div>
+    <div id="mapa-wrap" style="display:none">
+      <div id="mapa-cadete"></div>
+    </div>
+    <div id="envio-acciones-wrap" style="display:none">
+      <div class="envio-acciones">
+        <button class="btn-navegar" onclick="abrirNavegacion()">🗺 Navegar</button>
+        <button class="btn-waze" onclick="abrirWaze()">W</button>
+        <button class="btn-entregar" onclick="confirmarEntrega()">✅ Entregado</button>
+      </div>
+    </div>
+    <div id="envio-empty" class="empty-state"><div class="empty-icon">🏍</div>No tenés envíos activos</div>
+    <div class="version">ALL Cadete v1.0</div>
+  </div>
+
+  <!-- TAB HISTORIAL -->
+  <div id="tab-historial" class="scroll" style="display:none">
+    <div id="lista-historial"><div class="empty-state"><div class="empty-icon">📋</div>Sin envíos realizados</div></div>
+    <div class="version">ALL Cadete v1.0</div>
+  </div>
+
+  <div class="navbar-cadete">
+    <button class="nav-c active" onclick="switchTab('bolsa',this)">
+      <div class="nav-c-icon">📦</div>
+      <div class="nav-c-label">Bolsa</div>
+      <div class="nav-c-badge" id="nav-bolsa-badge"></div>
+    </button>
+    <button class="nav-c" onclick="switchTab('envios',this)">
+      <div class="nav-c-icon">🏍</div>
+      <div class="nav-c-label">Mis envíos</div>
+    </button>
+    <button class="nav-c" onclick="switchTab('historial',this)">
+      <div class="nav-c-icon">📋</div>
+      <div class="nav-c-label">Historial</div>
+    </button>
+    <button class="nav-c" onclick="cerrarSesion()">
+      <div class="nav-c-icon">🚪</div>
+      <div class="nav-c-label">Salir</div>
+    </button>
+  </div>
+</div>
+
+<!-- NOTIFICACIÓN NUEVO PEDIDO -->
+<div id="notif-nuevo-envio">
+  <div class="notif-envio-card">
+    <div class="notif-envio-header">
+      <div class="notif-envio-icon">🔔</div>
+      <div>
+        <div class="notif-envio-titulo">¡Nuevo envío disponible!</div>
+        <div class="notif-envio-sub">Decidí rápido antes de que otro lo tome</div>
+      </div>
+    </div>
+    <div class="notif-envio-monto">
+      <div class="notif-envio-monto-val" id="notif-monto">$0</div>
+      <div class="notif-envio-monto-label">Ganás por este envío</div>
+    </div>
+    <div class="notif-envio-detalle">
+      <div class="notif-envio-row">
+        <span class="notif-envio-label">🏪 Local</span>
+        <span class="notif-envio-val" id="notif-local">–</span>
+      </div>
+      <div class="notif-envio-row">
+        <span class="notif-envio-label">📍 Entregar en</span>
+        <span class="notif-envio-val" id="notif-dir">–</span>
+      </div>
+      <div class="notif-envio-row">
+        <span class="notif-envio-label">💳 Pago cliente</span>
+        <span class="notif-envio-val" id="notif-pago">–</span>
+      </div>
+    </div>
+    <div class="notif-envio-btns">
+      <button class="notif-btn-rechazar" onclick="responderEnvio(false)">✕ Rechazar</button>
+      <button class="notif-btn-aceptar" onclick="responderEnvio(true)">✓ Aceptar</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const SUPABASE_URL = 'https://rkinieckmmlvldnccbzm.supabase.co'
+const ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InJraW5pZWNrbW1sdmxkbmNjYnptIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAyNDM1NTQsImV4cCI6MjA5NTgxOTU1NH0.Mb82xSMu5KSwgju-rUEh-BBWNVLmJ3Fso5EZy4QeOvs'
+const { createClient } = supabase
+const sb = createClient(SUPABASE_URL, ANON_KEY)
+
+var usuarioActual = null
+var disponible = true
+var envioActivo = null
+var pedidoNotifActual = null
+var mapaLeaflet = null
+var marcadorCadete = null
+var marcadorCliente = null
+var gpsInterval = null
+var pollingInterval = null
+var bolsaIds = []
+
+// ── INICIO ────────────────────────────────────────────────────────────────────
+sb.auth.getSession().then(async function(res){
+  await new Promise(function(r){ setTimeout(r,1000) })
+  if(res.data.session){
+    var meta = res.data.session.user.user_metadata
+    if(meta && meta.rol === 'cadete'){
+      usuarioActual = res.data.session.user
+      mostrarPanel()
+    } else {
+      irA('v-auth')
+    }
+  } else {
+    irA('v-auth')
+  }
+})
+
+async function login(){
+  var email = document.getElementById('l-email').value.trim()
+  var pass = document.getElementById('l-pass').value
+  var err = document.getElementById('err-login'); err.style.display='none'
+  if(!email||!pass){ err.style.display='block'; err.textContent='Completá email y contraseña'; return }
+  var res = await sb.auth.signInWithPassword({email:email, password:pass})
+  if(res.error){ err.style.display='block'; err.textContent='Email o contraseña incorrectos'; return }
+  var meta = res.data.user.user_metadata
+  if(!meta || meta.rol !== 'cadete'){
+    err.style.display='block'; err.textContent='Esta cuenta no es de cadete'
+    await sb.auth.signOut(); return
+  }
+  usuarioActual = res.data.user
+  mostrarPanel()
+}
+
+async function cerrarSesion(){
+  detenerGPS()
+  if(pollingInterval) clearInterval(pollingInterval)
+  await sb.auth.signOut()
+  usuarioActual = null; envioActivo = null
+  irA('v-auth')
+}
+
+function mostrarPanel(){
+  var meta = usuarioActual.user_metadata || {}
+  var nombre = meta.nombre || usuarioActual.email.split('@')[0]
+  document.getElementById('cadete-nombre-display').textContent = '🏍 ' + nombre
+  irA('v-panel')
+  cargarBolsa()
+  cargarEnvioActivo()
+  iniciarPolling()
+  iniciarGPS()
+}
+
+// ── NAVEGACIÓN TABS ───────────────────────────────────────────────────────────
+function irA(vistaId){
+  document.querySelectorAll('.vista').forEach(function(v){ v.classList.remove('activa') })
+  document.getElementById(vistaId).classList.add('activa')
+}
+
+function switchTab(tab, el){
+  ;['bolsa','envios','historial'].forEach(function(t){
+    document.getElementById('tab-'+t).style.display = t===tab ? 'flex' : 'none'
+    if(t===tab) document.getElementById('tab-'+t).style.flexDirection='column'
+  })
+  document.querySelectorAll('.tab-cadete,.nav-c').forEach(function(b){ b.classList.remove('active') })
+  if(el) el.classList.add('active')
+  if(tab==='historial') cargarHistorial()
+  if(tab==='envios'){ cargarEnvioActivo(); setTimeout(iniciarMapa, 300) }
+}
+
+// ── DISPONIBILIDAD ────────────────────────────────────────────────────────────
+function toggleDisponible(){
+  disponible = !disponible
+  var dot = document.getElementById('status-dot')
+  var label = document.getElementById('status-label')
+  if(disponible){
+    dot.style.background = '#2D6A2D'; label.textContent = 'Disponible'
+    iniciarPolling()
+  } else {
+    dot.style.background = '#E24B4A'; label.textContent = 'No disponible'
+    if(pollingInterval) clearInterval(pollingInterval)
+  }
+}
+
+// ── BOLSA DE ENVÍOS ───────────────────────────────────────────────────────────
+async function cargarBolsa(){
+  var lista = document.getElementById('lista-bolsa')
+  // Pedidos en estado 'preparando' sin cadete asignado
+  var res = await sb.from('pedidos')
+    .select('*,restaurantes(nombre,logo_url,direccion)')
+    .eq('estado','preparando')
+    .is('cadete_id', null)
+    .eq('tipo_entrega','delivery')
+    .order('created_at', {ascending:false})
+
+  if(res.error || !res.data || !res.data.length){
+    lista.innerHTML = '<div class="empty-state"><div class="empty-icon">📦</div>Sin pedidos disponibles<br><span style="font-size:12px;color:#ccc;margin-top:8px;display:block">Los pedidos aparecen cuando los locales los confirman</span></div>'
+    actualizarBadgeBolsa(0)
+    return
+  }
+
+  var pedidos = res.data
+  actualizarBadgeBolsa(pedidos.length)
+
+  // Detectar nuevos
+  var nuevosIds = pedidos.map(function(p){ return p.id })
+  var hayNuevos = nuevosIds.some(function(id){ return !bolsaIds.includes(id) })
+  if(hayNuevos && bolsaIds.length > 0 && !envioActivo && disponible){
+    var nuevo = pedidos.find(function(p){ return !bolsaIds.includes(p.id) })
+    if(nuevo) mostrarNotifNuevoEnvio(nuevo)
+  }
+  bolsaIds = nuevosIds
+
+  lista.innerHTML = pedidos.map(function(p){
+    var resto = p.restaurantes || {}
+    var logoHtml = resto.logo_url
+      ? '<img src="'+resto.logo_url+'" style="width:100%;height:100%;object-fit:cover;border-radius:12px"/>'
+      : '🍽'
+    var hora = new Date(p.created_at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Argentina/Buenos_Aires'})
+    var items = (p.items||[]).map(function(i){ return i.qty+'× '+i.nombre }).join(', ')
+    return '<div class="bolsa-card nuevo">'
+      +'<div class="bolsa-head">'
+      +'<div class="bolsa-local-icon">'+logoHtml+'</div>'
+      +'<div class="bolsa-info">'
+      +'<div class="bolsa-local">'+(resto.nombre||'Local')+'</div>'
+      +'<div class="bolsa-dir">📍 '+p.direccion_entrega+'</div>'
+      +'<div style="font-size:11px;color:#aaa;margin-top:3px">🕐 '+hora+' · '+p.metodo_pago+'</div>'
+      +'</div>'
+      +'<div class="bolsa-monto">'
+      +'<div class="bolsa-monto-val">$'+Number(p.costo_envio||0).toLocaleString('es-AR')+'</div>'
+      +'<div class="bolsa-monto-label">tu ganancia</div>'
+      +'</div></div>'
+      +'<div class="bolsa-detalles">'
+      +'<span>📦 '+items.substring(0,40)+(items.length>40?'...':'')+'</span>'
+      +'</div>'
+      +'<div class="bolsa-acciones">'
+      +'<button class="btn-rechazar" data-id="'+p.id+'" onclick="rechazarDesdeBolsa(this.dataset.id)">✕ Pasar</button>'
+      +'<button class="btn-aceptar" data-id="'+p.id+'" onclick="aceptarPedido(this.dataset.id)">✓ Tomar envío</button>'
+      +'</div></div>'
+  }).join('')
+}
+
+function actualizarBadgeBolsa(n){
+  var badge = document.getElementById('bolsa-badge')
+  var navBadge = document.getElementById('nav-bolsa-badge')
+  if(n > 0){
+    badge.style.display='flex'; badge.textContent=n
+    navBadge.classList.add('show'); navBadge.textContent=n
+  } else {
+    badge.style.display='none'
+    navBadge.classList.remove('show')
+  }
+}
+
+function rechazarDesdeBolsa(pedidoId){
+  // Solo ocultar de la vista, no de la bolsa general
+  var card = document.querySelector('[data-id="'+pedidoId+'"]')
+  if(card) card.closest('.bolsa-card').remove()
+}
+
+// ── ACEPTAR PEDIDO ────────────────────────────────────────────────────────────
+async function aceptarPedido(pedidoId){
+  if(envioActivo){
+    // Verificar si es del mismo local
+    var res = await sb.from('pedidos').select('restaurante_id').eq('id',pedidoId).single()
+    if(res.data && res.data.restaurante_id !== envioActivo.restaurante_id){
+      alert('Ya tenés un envío activo. Solo podés tomar otro del mismo local.')
+      return
+    }
+  }
+
+  var meta = usuarioActual.user_metadata || {}
+  var nombre = meta.nombre || usuarioActual.email.split('@')[0]
+
+  var r = await sb.from('pedidos').update({
+    cadete_id: usuarioActual.id,
+    cadete_nombre: nombre,
+    estado: 'en_camino'
+  }).eq('id', pedidoId).is('cadete_id', null) // evitar doble toma
+
+  if(r.error){ alert('Este pedido ya fue tomado por otro cadete'); cargarBolsa(); return }
+
+  cerrarNotif()
+  switchTab('envios', document.querySelector('.nav-c:nth-child(2)'))
+  await cargarEnvioActivo()
+  iniciarMapa()
+}
+
+// ── NOTIFICACIÓN ──────────────────────────────────────────────────────────────
+function mostrarNotifNuevoEnvio(pedido){
+  pedidoNotifActual = pedido
+  var resto = pedido.restaurantes || {}
+  document.getElementById('notif-monto').textContent = '$'+Number(pedido.costo_envio||0).toLocaleString('es-AR')
+  document.getElementById('notif-local').textContent = resto.nombre||'Local'
+  document.getElementById('notif-dir').textContent = pedido.direccion_entrega
+  document.getElementById('notif-pago').textContent = pedido.metodo_pago
+  document.getElementById('notif-nuevo-envio').classList.add('show')
+  // Sonido
+  try {
+    var ctx = new (window.AudioContext||window.webkitAudioContext)()
+    var osc = ctx.createOscillator()
+    var gain = ctx.createGain()
+    osc.connect(gain); gain.connect(ctx.destination)
+    osc.frequency.setValueAtTime(660, ctx.currentTime)
+    osc.frequency.setValueAtTime(880, ctx.currentTime+0.15)
+    gain.gain.setValueAtTime(0.3, ctx.currentTime)
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime+0.4)
+    osc.start(); osc.stop(ctx.currentTime+0.4)
+  } catch(e){}
+}
+
+async function responderEnvio(aceptar){
+  cerrarNotif()
+  if(aceptar && pedidoNotifActual){
+    await aceptarPedido(pedidoNotifActual.id)
+  }
+  pedidoNotifActual = null
+}
+
+function cerrarNotif(){
+  document.getElementById('notif-nuevo-envio').classList.remove('show')
+}
+
+// ── ENVÍO ACTIVO ──────────────────────────────────────────────────────────────
+async function cargarEnvioActivo(){
+  var wrap = document.getElementById('envio-activo-wrap')
+  var accionesWrap = document.getElementById('envio-acciones-wrap')
+  var mapaWrap = document.getElementById('mapa-wrap')
+  var empty = document.getElementById('envio-empty')
+
+  var res = await sb.from('pedidos')
+    .select('*,restaurantes(nombre,logo_url,lat,lng,direccion)')
+    .eq('cadete_id', usuarioActual.id)
+    .eq('estado', 'en_camino')
+    .order('created_at', {ascending:false})
+    .limit(1)
+
+  if(res.error || !res.data || !res.data.length){
+    envioActivo = null
+    wrap.innerHTML = ''
+    accionesWrap.style.display = 'none'
+    mapaWrap.style.display = 'none'
+    empty.style.display = 'block'
+    return
+  }
+
+  envioActivo = res.data[0]
+  empty.style.display = 'none'
+  accionesWrap.style.display = 'block'
+  mapaWrap.style.display = 'block'
+
+  var resto = envioActivo.restaurantes || {}
+  var hora = new Date(envioActivo.created_at).toLocaleTimeString('es-AR',{hour:'2-digit',minute:'2-digit',timeZone:'America/Argentina/Buenos_Aires'})
+  var items = (envioActivo.items||[]).map(function(i){ return i.qty+'× '+i.nombre }).join(' · ')
+
+  wrap.innerHTML = '<div class="envio-activo-card">'
+    +'<div class="envio-activo-head">'
+    +'<div style="width:40px;height:40px;border-radius:10px;background:#FF4D00;display:flex;align-items:center;justify-content:center;font-size:20px;flex-shrink:0">'+(resto.logo_url?'<img src="'+resto.logo_url+'" style="width:100%;height:100%;object-fit:cover;border-radius:10px"/>':'🍽')+'</div>'
+    +'<div class="envio-activo-info">'
+    +'<div class="envio-activo-local">'+( resto.nombre||'Local')+'</div>'
+    +'<div class="envio-activo-dir">Retirás en: '+(resto.direccion||'–')+'</div>'
+    +'</div>'
+    +'<span class="envio-estado-badge">EN CAMINO</span>'
+    +'</div>'
+    +'<div style="padding:0 16px 16px">'
+    +'<div style="background:rgba(255,255,255,0.08);border-radius:10px;padding:12px">'
+    +'<div style="font-size:12px;color:rgba(255,255,255,0.6);margin-bottom:4px">Entregás en</div>'
+    +'<div style="font-size:14px;font-weight:700;color:#fff">📍 '+envioActivo.direccion_entrega+'</div>'
+    +'<div style="font-size:12px;color:rgba(255,255,255,0.5);margin-top:6px">'+items+'</div>'
+    +'<div style="display:flex;justify-content:space-between;margin-top:10px">'
+    +'<span style="font-size:12px;color:rgba(255,255,255,0.5)">'+hora+' · '+envioActivo.metodo_pago+'</span>'
+    +'<span style="font-size:16px;font-weight:800;color:#FF4D00">$'+Number(envioActivo.costo_envio||0).toLocaleString('es-AR')+'</span>'
+    +'</div></div></div></div>'
+
+  iniciarMapa()
+}
+
+// ── MAPA ──────────────────────────────────────────────────────────────────────
+function iniciarMapa(){
+  if(!envioActivo) return
+  if(mapaLeaflet){
+    mapaLeaflet.remove()
+    mapaLeaflet = null
+  }
+  var el = document.getElementById('mapa-cadete')
+  if(!el) return
+  mapaLeaflet = L.map('mapa-cadete', {zoomControl:true, attributionControl:false})
+  L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png').addTo(mapaLeaflet)
+
+  // Marcador cliente (destino)
+  geocodificarDireccion(envioActivo.direccion_entrega, function(lat, lng){
+    if(!lat || !lng) return
+    marcadorCliente = L.marker([lat, lng], {
+      icon: L.divIcon({
+        html: '<div style="background:#FF4D00;color:#fff;border-radius:50%;width:36px;height:36px;display:flex;align-items:center;justify-content:center;font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,0.3)">🏠</div>',
+        iconSize:[36,36], iconAnchor:[18,18], className:''
+      })
+    }).addTo(mapaLeaflet)
+    mapaLeaflet.setView([lat, lng], 14)
+  })
+}
+
+function geocodificarDireccion(dir, cb){
+  fetch('https://nominatim.openstreetmap.org/search?q='+encodeURIComponent(dir)+'&format=json&limit=1', {headers:{'User-Agent':'ALL-Cadete/1.0'}})
+    .then(function(r){ return r.json() })
+    .then(function(data){
+      if(data && data.length) cb(parseFloat(data[0].lat), parseFloat(data[0].lon))
+      else cb(null, null)
+    })
+    .catch(function(){ cb(null, null) })
+}
+
+function actualizarMarcadorCadete(lat, lng){
+  if(!mapaLeaflet) return
+  if(marcadorCadete){
+    marcadorCadete.setLatLng([lat, lng])
+  } else {
+    marcadorCadete = L.marker([lat, lng], {
+      icon: L.divIcon({
+        html: '<div style="background:#1A1A1A;color:#fff;border-radius:50%;width:40px;height:40px;display:flex;align-items:center;justify-content:center;font-size:20px;box-shadow:0 2px 8px rgba(0,0,0,0.4)">🏍</div>',
+        iconSize:[40,40], iconAnchor:[20,20], className:''
+      })
+    }).addTo(mapaLeaflet)
+  }
+  // Centrar mapa entre cadete y cliente
+  if(marcadorCliente){
+    var grupo = L.featureGroup([marcadorCadete, marcadorCliente])
+    mapaLeaflet.fitBounds(grupo.getBounds().pad(0.2))
+  }
+}
+
+// ── GPS ───────────────────────────────────────────────────────────────────────
+function iniciarGPS(){
+  if(!navigator.geolocation) return
+  gpsInterval = setInterval(function(){
+    if(!envioActivo) return
+    navigator.geolocation.getCurrentPosition(async function(pos){
+      var lat = pos.coords.latitude
+      var lng = pos.coords.longitude
+      // Actualizar en Supabase
+      await sb.from('cadete_ubicaciones').upsert({
+        cadete_id: usuarioActual.id,
+        pedido_id: envioActivo.id,
+        lat: lat,
+        lng: lng,
+        updated_at: new Date().toISOString()
+      }, {onConflict:'cadete_id'})
+      // Actualizar mapa local
+      actualizarMarcadorCadete(lat, lng)
+    }, function(){}, {enableHighAccuracy:true, timeout:5000})
+  }, 5000)
+}
+
+function detenerGPS(){
+  if(gpsInterval) clearInterval(gpsInterval)
+  gpsInterval = null
+}
+
+// ── NAVEGACIÓN EXTERNA ────────────────────────────────────────────────────────
+function abrirNavegacion(){
+  if(!envioActivo) return
+  var dir = encodeURIComponent(envioActivo.direccion_entrega)
+  window.open('https://www.google.com/maps/search/?api=1&query='+dir)
+}
+
+function abrirWaze(){
+  if(!envioActivo) return
+  var dir = encodeURIComponent(envioActivo.direccion_entrega)
+  window.open('https://waze.com/ul?q='+dir+'&navigate=yes')
+}
+
+// ── CONFIRMAR ENTREGA ─────────────────────────────────────────────────────────
+async function confirmarEntrega(){
+  if(!envioActivo) return
+  if(!confirm('¿Confirmás que entregaste el pedido?')) return
+  await sb.from('pedidos').update({estado:'entregado'}).eq('id', envioActivo.id)
+  // Limpiar ubicación
+  await sb.from('cadete_ubicaciones').delete().eq('cadete_id', usuarioActual.id)
+  envioActivo = null
+  if(mapaLeaflet){ mapaLeaflet.remove(); mapaLeaflet=null }
+  await cargarEnvioActivo()
+  await cargarBolsa()
+}
+
+// ── HISTORIAL ─────────────────────────────────────────────────────────────────
+async function cargarHistorial(){
+  var lista = document.getElementById('lista-historial')
+  lista.innerHTML = '<div class="empty-state">Cargando...</div>'
+  var res = await sb.from('pedidos')
+    .select('*,restaurantes(nombre)')
+    .eq('cadete_id', usuarioActual.id)
+    .eq('estado', 'entregado')
+    .order('created_at', {ascending:false})
+  if(res.error || !res.data || !res.data.length){
+    lista.innerHTML = '<div class="empty-state"><div class="empty-icon">📋</div>Sin envíos realizados</div>'
+    return
+  }
+  var totalGanado = res.data.reduce(function(s,p){ return s+(p.costo_envio||0) },0)
+  var html = '<div style="background:#1A1A1A;border-radius:14px;padding:16px;margin-bottom:14px;display:flex;justify-content:space-between;align-items:center">'
+    +'<div><div style="font-size:12px;color:rgba(255,255,255,0.5)">Total ganado</div>'
+    +'<div style="font-size:24px;font-weight:800;color:#FF4D00">$'+Number(totalGanado).toLocaleString('es-AR')+'</div></div>'
+    +'<div style="text-align:right"><div style="font-size:12px;color:rgba(255,255,255,0.5)">Envíos</div>'
+    +'<div style="font-size:24px;font-weight:800;color:#fff">'+res.data.length+'</div></div>'
+    +'</div>'
+  html += res.data.map(function(p){
+    var resto = p.restaurantes || {}
+    var fecha = new Date(p.created_at).toLocaleDateString('es-AR',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',timeZone:'America/Argentina/Buenos_Aires'})
+    return '<div class="hist-card">'
+      +'<div class="hist-head"><span class="hist-local">'+(resto.nombre||'Local')+'</span><span class="hist-fecha">'+fecha+'</span></div>'
+      +'<div class="hist-dir">📍 '+p.direccion_entrega+'</div>'
+      +'<div class="hist-footer">'
+      +'<span class="hist-monto">$'+Number(p.costo_envio||0).toLocaleString('es-AR')+'</span>'
+      +'<span style="font-size:11px;font-weight:700;background:#E8F5E9;color:#2D6A2D;padding:3px 10px;border-radius:20px">✅ Entregado</span>'
+      +'</div></div>'
+  }).join('')
+  lista.innerHTML = html
+}
+
+// ── POLLING ───────────────────────────────────────────────────────────────────
+function iniciarPolling(){
+  if(pollingInterval) clearInterval(pollingInterval)
+  pollingInterval = setInterval(function(){
+    if(disponible) cargarBolsa()
+    if(envioActivo) cargarEnvioActivo()
+  }, 8000)
+}
+
+// ── UTILS ─────────────────────────────────────────────────────────────────────
+function togglePass(btn){
+  var input = btn.previousElementSibling
+  if(input.type==='password'){ input.type='text'; btn.textContent='🙈' }
+  else { input.type='password'; btn.textContent='👁' }
+}
+</script>
+</body>
+</html>
