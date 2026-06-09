@@ -205,7 +205,7 @@ body{font-family:system-ui,-apple-system,sans-serif}
       <button class="btn-main" onclick="registro()">Crear cuenta →</button>
     </div>
 
-    <div class="version" style="margin-top:16px">ALL Cadete v1.2</div>
+    <div class="version" style="margin-top:16px">ALL Cadete v1.3</div>
   </div>
 </div>
 
@@ -238,7 +238,7 @@ body{font-family:system-ui,-apple-system,sans-serif}
   <!-- TAB BOLSA -->
   <div id="tab-bolsa" class="scroll">
     <div id="lista-bolsa"><div class="empty-state"><div class="empty-icon">📦</div>Sin pedidos disponibles</div></div>
-    <div class="version">ALL Cadete v1.2</div>
+    <div class="version">ALL Cadete v1.3</div>
   </div>
 
   <!-- TAB MIS ENVÍOS -->
@@ -255,13 +255,13 @@ body{font-family:system-ui,-apple-system,sans-serif}
       </div>
     </div>
     <div id="envio-empty" class="empty-state"><div class="empty-icon">🏍</div>No tenés envíos activos</div>
-    <div class="version">ALL Cadete v1.2</div>
+    <div class="version">ALL Cadete v1.3</div>
   </div>
 
   <!-- TAB HISTORIAL -->
   <div id="tab-historial" class="scroll" style="display:none">
     <div id="lista-historial"><div class="empty-state"><div class="empty-icon">📋</div>Sin envíos realizados</div></div>
-    <div class="version">ALL Cadete v1.2</div>
+    <div class="version">ALL Cadete v1.3</div>
   </div>
 
   <div class="navbar-cadete">
@@ -402,7 +402,7 @@ async function registro(){
   mostrarPanel()
 }
 
-
+async function login(){
   var email = document.getElementById('l-email').value.trim()
   var pass = document.getElementById('l-pass').value
   var err = document.getElementById('err-login'); err.style.display='none'
