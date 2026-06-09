@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="es">
 <head>
@@ -128,7 +129,10 @@ body{font-family:system-ui,-apple-system,sans-serif}
 .empty-state{text-align:center;padding:48px 20px;color:#aaa;font-size:14px}
 .empty-icon{font-size:48px;margin-bottom:12px}
 
-.version{font-size:10px;color:#aaa;text-align:center;padding:8px 0}
+.auth-tabs{display:flex;margin-bottom:20px;background:#f5f5f5;border-radius:12px;padding:4px}
+.auth-tab{flex:1;padding:10px;text-align:center;font-size:14px;font-weight:600;border-radius:10px;cursor:pointer;color:#888;transition:.2s}
+.auth-tab.active{background:#fff;color:#1A1A1A;box-shadow:0 1px 4px rgba(0,0,0,0.1)}
+
 @keyframes popIn{from{transform:scale(0.8);opacity:0}to{transform:scale(1);opacity:1}}
 
 /* NAVBAR */
@@ -153,19 +157,55 @@ body{font-family:system-ui,-apple-system,sans-serif}
 <div id="v-auth" class="vista">
   <div class="auth-hero">
     <div class="auth-logo">ALL <span>Cadete</span></div>
-    <div class="auth-sub">Ingresá con tu cuenta de cadete</div>
+    <div class="auth-sub">Tu plataforma de entregas</div>
   </div>
   <div class="auth-body">
-    <div id="err-login" class="msg-err"></div>
-    <div class="field-label">Email</div>
-    <input type="email" id="l-email" placeholder="tu@email.com" class="input"/>
-    <div class="field-label">Contraseña</div>
-    <div class="pass-wrap">
-      <input type="password" id="l-pass" placeholder="••••••••" class="input"/>
-      <span class="pass-ojo" onclick="togglePass(this)">👁</span>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchAuthTab('login',this)">Ingresar</div>
+      <div class="auth-tab" onclick="switchAuthTab('registro',this)">Registrarse</div>
     </div>
-    <button class="btn-main" onclick="login()">Ingresar →</button>
-    <div class="version" style="margin-top:16px">ALL Cadete v1.0</div>
+
+    <!-- LOGIN -->
+    <div id="auth-login">
+      <div id="err-login" class="msg-err"></div>
+      <div class="field-label">Email</div>
+      <input type="email" id="l-email" placeholder="tu@email.com" class="input"/>
+      <div class="field-label">Contraseña</div>
+      <div class="pass-wrap">
+        <input type="password" id="l-pass" placeholder="••••••••" class="input"/>
+        <span class="pass-ojo" onclick="togglePass(this)">👁</span>
+      </div>
+      <button class="btn-main" onclick="login()">Ingresar →</button>
+    </div>
+
+    <!-- REGISTRO -->
+    <div id="auth-registro" style="display:none">
+      <div id="err-registro" class="msg-err"></div>
+      <div style="background:#FFF4EF;border-radius:10px;padding:10px 12px;margin-bottom:14px;font-size:12px;color:#FF4D00;font-weight:600">
+        🏍 Completá tus datos para empezar a hacer entregas
+      </div>
+      <div class="field-label">Nombre completo</div>
+      <input type="text" id="r-nombre" placeholder="Ej: Lucas García" class="input"/>
+      <div class="field-label">Teléfono celular</div>
+      <input type="tel" id="r-tel" placeholder="Ej: 2914123456" class="input"/>
+      <div class="field-label">Email</div>
+      <input type="email" id="r-email" placeholder="tu@email.com" class="input"/>
+      <div class="field-label">Contraseña</div>
+      <div class="pass-wrap">
+        <input type="password" id="r-pass" placeholder="Mínimo 6 caracteres" class="input"/>
+        <span class="pass-ojo" onclick="togglePass(this)">👁</span>
+      </div>
+      <div class="field-label">Vehículo</div>
+      <select id="r-vehiculo" class="input" style="margin-bottom:14px">
+        <option value="moto">🏍 Moto</option>
+        <option value="bici">🚲 Bicicleta</option>
+        <option value="auto">🚗 Auto</option>
+        <option value="pie">🚶 A pie</option>
+      </select>
+      <button class="btn-main" onclick="registro()">Crear cuenta →</button>
+    </div>
+
+    <div class="version" style="margin-top:16px">ALL Cadete v1.1</div>
   </div>
 </div>
 
@@ -198,7 +238,7 @@ body{font-family:system-ui,-apple-system,sans-serif}
   <!-- TAB BOLSA -->
   <div id="tab-bolsa" class="scroll">
     <div id="lista-bolsa"><div class="empty-state"><div class="empty-icon">📦</div>Sin pedidos disponibles</div></div>
-    <div class="version">ALL Cadete v1.0</div>
+    <div class="version">ALL Cadete v1.1</div>
   </div>
 
   <!-- TAB MIS ENVÍOS -->
@@ -215,13 +255,13 @@ body{font-family:system-ui,-apple-system,sans-serif}
       </div>
     </div>
     <div id="envio-empty" class="empty-state"><div class="empty-icon">🏍</div>No tenés envíos activos</div>
-    <div class="version">ALL Cadete v1.0</div>
+    <div class="version">ALL Cadete v1.1</div>
   </div>
 
   <!-- TAB HISTORIAL -->
   <div id="tab-historial" class="scroll" style="display:none">
     <div id="lista-historial"><div class="empty-state"><div class="empty-icon">📋</div>Sin envíos realizados</div></div>
-    <div class="version">ALL Cadete v1.0</div>
+    <div class="version">ALL Cadete v1.1</div>
   </div>
 
   <div class="navbar-cadete">
@@ -313,7 +353,38 @@ sb.auth.getSession().then(async function(res){
   }
 })
 
-async function login(){
+function switchAuthTab(tab, el){
+  document.querySelectorAll('.auth-tab').forEach(function(t){ t.classList.remove('active') })
+  el.classList.add('active')
+  document.getElementById('auth-login').style.display = tab==='login' ? 'block' : 'none'
+  document.getElementById('auth-registro').style.display = tab==='registro' ? 'block' : 'none'
+}
+
+async function registro(){
+  var nombre = document.getElementById('r-nombre').value.trim()
+  var tel = document.getElementById('r-tel').value.trim()
+  var email = document.getElementById('r-email').value.trim()
+  var pass = document.getElementById('r-pass').value
+  var vehiculo = document.getElementById('r-vehiculo').value
+  var err = document.getElementById('err-registro'); err.style.display='none'
+
+  if(!nombre){ err.style.display='block'; err.textContent='Ingresá tu nombre'; return }
+  if(!tel){ err.style.display='block'; err.textContent='Ingresá tu teléfono'; return }
+  if(!email){ err.style.display='block'; err.textContent='Ingresá tu email'; return }
+  if(!pass || pass.length < 6){ err.style.display='block'; err.textContent='La contraseña debe tener al menos 6 caracteres'; return }
+
+  var res = await sb.auth.signUp({
+    email: email,
+    password: pass,
+    options: { data: { nombre: nombre, telefono: tel, vehiculo: vehiculo, rol: 'cadete' } }
+  })
+  if(res.error){ err.style.display='block'; err.textContent='Error: '+res.error.message; return }
+
+  usuarioActual = res.data.user
+  mostrarPanel()
+}
+
+
   var email = document.getElementById('l-email').value.trim()
   var pass = document.getElementById('l-pass').value
   var err = document.getElementById('err-login'); err.style.display='none'
