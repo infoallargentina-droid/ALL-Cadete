@@ -22,8 +22,11 @@ body{font-family:system-ui,-apple-system,sans-serif}
 
 /* SPLASH */
 #v-splash{background:#1A1A1A;align-items:center;justify-content:center;gap:16px}
+.splash-logo-wrap{display:flex;flex-direction:column;align-items:center;gap:12px}
+.splash-icon{width:100px;height:100px;background:#FF4D00;border-radius:28px;display:flex;align-items:center;justify-content:center}
 .splash-logo{font-size:48px;font-weight:800;color:#fff;letter-spacing:-2px}
 .splash-logo span{color:#FF4D00}
+.splash-moto{font-size:13px;color:rgba(255,255,255,0.5);letter-spacing:2px;text-transform:uppercase}
 .splash-sub{font-size:13px;color:rgba(255,255,255,0.5)}
 
 /* AUTH */
@@ -149,8 +152,31 @@ body{font-family:system-ui,-apple-system,sans-serif}
 
 <!-- SPLASH -->
 <div id="v-splash" class="vista activa">
-  <div class="splash-logo">ALL <span>Cadete</span></div>
-  <div class="splash-sub">🏍 Panel de entregas</div>
+  <div class="splash-logo-wrap">
+    <div class="splash-icon">
+      <svg width="64" height="64" viewBox="0 0 64 64" fill="none">
+        <!-- Moto simplificada -->
+        <!-- Rueda trasera -->
+        <circle cx="16" cy="44" r="10" stroke="white" stroke-width="3" fill="none"/>
+        <circle cx="16" cy="44" r="3" fill="white"/>
+        <!-- Rueda delantera -->
+        <circle cx="50" cy="44" r="10" stroke="white" stroke-width="3" fill="none"/>
+        <circle cx="50" cy="44" r="3" fill="white"/>
+        <!-- Chasis -->
+        <path d="M16 44 L28 24 L42 24 L50 44" stroke="white" stroke-width="3" fill="none" stroke-linejoin="round"/>
+        <!-- Motor/cuerpo -->
+        <path d="M24 34 L40 34 L42 44 L22 44 Z" fill="white" opacity="0.9"/>
+        <!-- Manubrio -->
+        <path d="M42 24 L52 28 L54 24" stroke="white" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- Asiento -->
+        <path d="M28 24 L40 24 L38 20 L30 20 Z" fill="white"/>
+        <!-- Faro -->
+        <circle cx="53" cy="34" r="4" fill="#FFD166"/>
+      </svg>
+    </div>
+    <div class="splash-logo">ALL <span>Cadete</span></div>
+    <div class="splash-moto">🏍 Panel de entregas</div>
+  </div>
 </div>
 
 <!-- AUTH -->
@@ -205,16 +231,19 @@ body{font-family:system-ui,-apple-system,sans-serif}
       <button class="btn-main" onclick="registro()">Crear cuenta →</button>
     </div>
 
-    <div class="version" style="margin-top:16px">ALL Cadete v1.3</div>
+    <div class="version" style="margin-top:16px">ALL Cadete v1.4</div>
   </div>
 </div>
 
 <!-- PANEL -->
 <div id="v-panel" class="vista">
   <div class="topbar-cadete">
-    <div>
-      <div class="topbar-cadete-logo">ALL <span>Cadete</span></div>
-      <div class="topbar-cadete-nombre" id="cadete-nombre-display">–</div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <div style="width:36px;height:36px;background:#FF4D00;border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:20px">🏍</div>
+      <div>
+        <div class="topbar-cadete-logo">ALL <span>Cadete</span></div>
+        <div class="topbar-cadete-nombre" id="cadete-nombre-display">–</div>
+      </div>
     </div>
     <div class="status-pill" onclick="toggleDisponible()">
       <div class="status-dot" id="status-dot" style="background:#2D6A2D"></div>
@@ -238,7 +267,7 @@ body{font-family:system-ui,-apple-system,sans-serif}
   <!-- TAB BOLSA -->
   <div id="tab-bolsa" class="scroll">
     <div id="lista-bolsa"><div class="empty-state"><div class="empty-icon">📦</div>Sin pedidos disponibles</div></div>
-    <div class="version">ALL Cadete v1.3</div>
+    <div class="version">ALL Cadete v1.4</div>
   </div>
 
   <!-- TAB MIS ENVÍOS -->
@@ -255,13 +284,13 @@ body{font-family:system-ui,-apple-system,sans-serif}
       </div>
     </div>
     <div id="envio-empty" class="empty-state"><div class="empty-icon">🏍</div>No tenés envíos activos</div>
-    <div class="version">ALL Cadete v1.3</div>
+    <div class="version">ALL Cadete v1.4</div>
   </div>
 
   <!-- TAB HISTORIAL -->
   <div id="tab-historial" class="scroll" style="display:none">
     <div id="lista-historial"><div class="empty-state"><div class="empty-icon">📋</div>Sin envíos realizados</div></div>
-    <div class="version">ALL Cadete v1.3</div>
+    <div class="version">ALL Cadete v1.4</div>
   </div>
 
   <div class="navbar-cadete">
